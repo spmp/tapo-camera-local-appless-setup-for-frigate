@@ -1,0 +1,29 @@
+# Frigate (0.18) for Tapo cameras set up with tapo_local.py. Only the parts that matter here.
+go2rtc:
+  # IMPORTANT: when a stream drops, go2rtc writes the source URL, password included, into its
+  # warnings (seen: `WRN [rtsp]` for an FLV URL, `WRN …/streams/producer.go … url=rtsp://user:pass@…`).
+  # Those modules at `error` keep passwords out of the logs; tested by restarting a camera.
+  log:
+    rtsp: error
+    streams: error
+    exec: error
+    ffmpeg: error
+  streams:
+    # stream1 = main (up to 2560x1440 on C320WS/C325WB), stream2 = sub. The user is the camera
+    # account made by `tapo_local.py ensure`; the password comes from the environment.
+    tapo_c325wb:
+      - "rtsp://frigate:{FRIGATE_C325WB_PASSWORD}@192.0.2.11:554/stream1"
+
+cameras:
+  tapo_c325wb:
+    ffmpeg:
+      inputs:
+        # One input, the main stream, for record and detect: faces and plates need the pixels.
+        - path: rtsp://127.0.0.1:8554/tapo_c325wb
+          input_args: preset-rtsp-restream
+          roles: [record, detect]
+    detect:
+      enabled: true            # Frigate 0.18 defaults detection to off
+      width: 2560              # match what the camera really sends (tapo_local.py settings logs it)
+      height: 1440
+      fps: 5
